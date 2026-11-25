@@ -1,0 +1,17 @@
+{
+  "model": "microsoft/deberta-v3-small",
+  "status": "incomplete",
+  "phase": "backward pass during training epoch 1",
+  "reason": "PyTorch MPS out of memory",
+  "last_logged_update": 50,
+  "planned_updates_per_epoch": 154,
+  "mps_allocated_gib": 10.09,
+  "other_allocations_gib": 19.79,
+  "allocator_limit_gib": 30.19,
+  "failed_allocation_mib": 375.29,
+  "source_log": "run-20261126-002759-64793.log",
+  "source_log_sha256": "300f3102f60cf4bf7c113c14feaae2812ab4977a34e80ec925a67347bf8263e6",
+  "completed_epochs": 0,
+  "validated_checkpoint": false,
+  "scored_on_test": false
+}

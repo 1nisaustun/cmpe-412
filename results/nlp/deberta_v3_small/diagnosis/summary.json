@@ -1,0 +1,50 @@
+{
+  "incumbent": "distilbert",
+  "stage": "higher_lr",
+  "epoch": 4,
+  "weight_sha256": "059dae6e4667b8e37897d9540eb91fbbe70a6295262f51037a693d94112bdd64",
+  "validation_sha256": "886c0eb31675f17458f2af3bb7390fad71cf00afa373c23bc78a14da09162e7e",
+  "training_sha256": "e118279ab7f63ab22ea603400cf3d3caeb9b60fb2a0bbb1ec320add88d76f870",
+  "mapping_sha256": "3c2800bbc43b851f047a10ae09e6debc68e63d0f0c6ee3d10db9c56ff740ca62",
+  "metrics": {
+    "accuracy": 0.638095238095238,
+    "macro_precision": 0.6520129507155027,
+    "macro_recall": 0.638095238095238,
+    "macro_f1": 0.6387942475172446
+  },
+  "rows": 525,
+  "errors": 190,
+  "missing_subject": {
+    "rows": 64,
+    "errors": 21
+  },
+  "over_token_cap": {
+    "rows": 2,
+    "errors": 1
+  },
+  "within_token_cap": {
+    "rows": 523,
+    "errors": 189
+  },
+  "near_train_neighbor": {
+    "rows": 36,
+    "errors": 2
+  },
+  "near_threshold": 0.85,
+  "near_cross_label": {
+    "rows": 0,
+    "errors": 0
+  },
+  "cross_split_exact_overlap": {
+    "text": 0,
+    "body": 0
+  },
+  "distinct_nonempty_train_subjects": 2094,
+  "multi_queue_train_subjects": 7,
+  "matching_multi_queue_train_subject": {
+    "rows": 0,
+    "errors": 0
+  },
+  "median_top_two_margin_correct": 0.8158712387084961,
+  "median_top_two_margin_wrong": 0.31470316648483276
+}

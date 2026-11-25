@@ -1,0 +1,67 @@
+{
+  "integration_model": "distilbert",
+  "models": {
+    "distilbert": {
+      "stage": "higher_lr",
+      "bundle_subdir": "distilbert",
+      "source_directory": "artifacts/nlp/followup/higher_lr/distilbert",
+      "best_epoch": 4,
+      "validation_macro_f1": 0.6387942475172446,
+      "base_checkpoint": "distilbert/distilbert-base-uncased",
+      "revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "protocol": {
+        "seed": 42,
+        "epochs": 5,
+        "batch_size": 16,
+        "max_length": 256,
+        "learning_rate": 3e-05,
+        "weight_decay": 0.01,
+        "optimizer": "AdamW",
+        "schedule": "linear",
+        "padding": "longest in batch",
+        "precision": "float32",
+        "trainable_layers": "all",
+        "selection": "highest validation macro_f1; earliest epoch on a tie",
+        "train_sha256": "e118279ab7f63ab22ea603400cf3d3caeb9b60fb2a0bbb1ec320add88d76f870",
+        "validation_sha256": "886c0eb31675f17458f2af3bb7390fad71cf00afa373c23bc78a14da09162e7e",
+        "mapping_sha256": "3c2800bbc43b851f047a10ae09e6debc68e63d0f0c6ee3d10db9c56ff740ca62",
+        "warmup_ratio": 0.1,
+        "early_stopping_patience": 2
+      },
+      "weight_sha256": "059dae6e4667b8e37897d9540eb91fbbe70a6295262f51037a693d94112bdd64",
+      "manifest_sha256": "4bf1311c3c1050ff9a622fa5298b5cbed804768c1a82326894d7f2b419710d5e"
+    },
+    "bert": {
+      "stage": "primary",
+      "bundle_subdir": "bert",
+      "source_directory": "artifacts/nlp/followup/primary/bert",
+      "best_epoch": 5,
+      "validation_macro_f1": 0.6065742417199664,
+      "base_checkpoint": "google-bert/bert-base-uncased",
+      "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+      "protocol": {
+        "seed": 42,
+        "epochs": 5,
+        "batch_size": 16,
+        "max_length": 256,
+        "learning_rate": 2e-05,
+        "weight_decay": 0.01,
+        "optimizer": "AdamW",
+        "schedule": "linear",
+        "padding": "longest in batch",
+        "precision": "float32",
+        "trainable_layers": "all",
+        "selection": "highest validation macro_f1; earliest epoch on a tie",
+        "train_sha256": "e118279ab7f63ab22ea603400cf3d3caeb9b60fb2a0bbb1ec320add88d76f870",
+        "validation_sha256": "886c0eb31675f17458f2af3bb7390fad71cf00afa373c23bc78a14da09162e7e",
+        "mapping_sha256": "3c2800bbc43b851f047a10ae09e6debc68e63d0f0c6ee3d10db9c56ff740ca62",
+        "warmup_ratio": 0.1,
+        "early_stopping_patience": 2
+      },
+      "weight_sha256": "e565cce061b049472b8515b3491e8dade2536bbd903520dc92860b66b97e5f34",
+      "manifest_sha256": "c6a2b69b9401ccddb43f2fe2da4e34fbc71d7ceb74504526163c7b98e6818a1f"
+    }
+  },
+  "selection_metric": "validation_macro_f1",
+  "holdout_status": "revisited after the baseline test results were known"
+}
