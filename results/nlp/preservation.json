@@ -1,0 +1,13 @@
+{
+  "preexisting_files_verified": 69,
+  "processed_files": {
+    "train.csv": "e118279ab7f63ab22ea603400cf3d3caeb9b60fb2a0bbb1ec320add88d76f870",
+    "validation.csv": "886c0eb31675f17458f2af3bb7390fad71cf00afa373c23bc78a14da09162e7e",
+    "test.csv": "e6441f6ee49d2c78b7f4ced5429e0e684984b9d0437665a1eb3ca4a1efd04990",
+    "label_mapping.json": "3c2800bbc43b851f047a10ae09e6debc68e63d0f0c6ee3d10db9c56ff740ca62"
+  },
+  "baseline_notebook_sha256": "7ea4c3d05f11e2af9ead59df70259f01a14eafddebbffc613825522092bb7c73",
+  "baseline_notebook_archive": "notebooks/transformer_classification_baseline.ipynb",
+  "baseline_evaluation_verified": true,
+  "followup_model_manifests_verified": true
+}

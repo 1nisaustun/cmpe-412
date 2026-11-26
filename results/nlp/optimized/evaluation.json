@@ -1,0 +1,111 @@
+{
+  "environment": {
+    "python": "3.12.4",
+    "torch": "2.9.1",
+    "transformers": "4.57.6",
+    "macos": "26.6.2",
+    "machine": "arm64",
+    "chip": "Apple M4 Pro",
+    "unified_memory_gib": 24.0,
+    "device": "mps",
+    "mps_built": true,
+    "mps_available": true
+  },
+  "test_csv_sha256": "e6441f6ee49d2c78b7f4ced5429e0e684984b9d0437665a1eb3ca4a1efd04990",
+  "test_rows": 525,
+  "selection_sha256": "88ff92b3ab309011df305821b7d13d3b55cd6f2a4492bc7511c4bd24d9ff97cf",
+  "integration_model": "distilbert",
+  "baseline_test_previously_seen": true,
+  "latency": {
+    "split": "validation",
+    "warmup_rows": [
+      0,
+      7
+    ],
+    "measured_rows_inclusive": [
+      8,
+      71
+    ],
+    "batch_size": 1,
+    "includes": "tokenization through returned prediction; synchronized MPS"
+  },
+  "reload_checks": {
+    "distilbert": {
+      "examples": 3,
+      "max_abs_probability_error": 0.0,
+      "labels_matched": true,
+      "prediction_api_checked": true,
+      "blank_rejected": true,
+      "subject_optional": true,
+      "example_subject": "Invoice query",
+      "example_body": "My subscription was charged twice this month.",
+      "example_output": {
+        "label_id": 1,
+        "label": "Billing and Payments",
+        "confidence": 0.9774407744407654,
+        "class_probabilities": {
+          "Technical Support": 0.0031909565441310406,
+          "Billing and Payments": 0.9774407744407654,
+          "Returns and Exchanges": 0.012525919824838638,
+          "Service Outages and Maintenance": 0.0025458605960011482,
+          "Sales and Pre-Sales": 0.004296523053199053
+        }
+      }
+    },
+    "bert": {
+      "examples": 3,
+      "max_abs_probability_error": 0.0,
+      "labels_matched": true,
+      "prediction_api_checked": true,
+      "blank_rejected": true,
+      "subject_optional": true,
+      "example_subject": "Invoice query",
+      "example_body": "My subscription was charged twice this month.",
+      "example_output": {
+        "label_id": 1,
+        "label": "Billing and Payments",
+        "confidence": 0.9515730142593384,
+        "class_probabilities": {
+          "Technical Support": 0.0111103355884552,
+          "Billing and Payments": 0.9515730142593384,
+          "Returns and Exchanges": 0.02548740804195404,
+          "Service Outages and Maintenance": 0.0025343536399304867,
+          "Sales and Pre-Sales": 0.009294810704886913
+        }
+      }
+    }
+  },
+  "deberta": {
+    "model": "microsoft/deberta-v3-small",
+    "status": "incomplete",
+    "phase": "backward pass during training epoch 1",
+    "reason": "PyTorch MPS out of memory",
+    "last_logged_update": 50,
+    "planned_updates_per_epoch": 154,
+    "mps_allocated_gib": 10.09,
+    "other_allocations_gib": 19.79,
+    "allocator_limit_gib": 30.19,
+    "failed_allocation_mib": 375.29,
+    "source_log": "run-20261126-002759-64793.log",
+    "source_log_sha256": "300f3102f60cf4bf7c113c14feaae2812ab4977a34e80ec925a67347bf8263e6",
+    "completed_epochs": 0,
+    "validated_checkpoint": false,
+    "scored_on_test": false
+  },
+  "output_sha256": {
+    "learning_curves.png": "552220b725935edb5867ebbbf6d8baba032b6248af4c745da1aad335e8b7771a",
+    "report.md": "8330f671475dc00dc16f7e4213bcfd98fdaf8cb662f7cc87a4e85cdd7b45584b",
+    "confusion_matrices.png": "2d3e7fd5d63c31cc34251f358212fc673be37272382bb80ad1026aa3f2eba502",
+    "training_history.csv": "76828480340bc9d0d1a3595fb65cdfc732a4202d858dcd543fd88b37f4b9c1b2",
+    "baseline_comparison.csv": "2f70550220605861cb1d5e31fdcd8e8e81cc147047bab16cc61923fd4329ea00",
+    "comparison.csv": "3ecf1a019797fe9d9d1ef5a6d6fed235246ad78ae436e25c3a3b5f712338f402",
+    "bert/classification_report.csv": "eda498aa1ae76a456e4e43bf20fa157f632f52f712f7fe97b290af71a1080490",
+    "bert/test_predictions.csv": "7127043e452c620e76842b0571c91832e4c087266e7ed8a0d525b70ae0ee20b0",
+    "bert/confusion_matrix.csv": "0b7193b359b811eca0c8a60993b8b2715421edb0b7c4f629ddac605121077bfe",
+    "bert/latency.csv": "dad206c64eea997dc6f6bd2576b3fd5be4b2730753c8f836432cd0a8a6a5d3f8",
+    "distilbert/classification_report.csv": "ce9d7ea925f42651cd434068f437c4bd1851b7777d4524f92aa05f8133d95c51",
+    "distilbert/test_predictions.csv": "abe67cdd9638f183a836fb15535dfebcc258cdb37b297686c5ad430d26f26627",
+    "distilbert/confusion_matrix.csv": "d2b4649d463cefc53b886a6cfb40470d3d19dbecffafcddd504993311e39e1f9",
+    "distilbert/latency.csv": "4adda399d68239b9e57b8b58dd23de4e2afb4cbeac9dea9873f515dc6aa80601"
+  }
+}

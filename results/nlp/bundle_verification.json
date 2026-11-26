@@ -1,0 +1,24 @@
+{
+  "archive": "CMPE412_Group9_Transformer_Models.zip",
+  "archive_sha256": "32c503fcbf9317941e13805039e93736dc0f17a3e4cb306b9cabcebe0c2ff2d1",
+  "archive_bytes": 655562608,
+  "extracted_file_count": 19,
+  "extraction_crc_verified": true,
+  "export_hashes_verified": true,
+  "offline_inference": {
+    "distilbert": {
+      "device": "cpu",
+      "predicted_label": "Billing and Payments",
+      "confidence": 0.9774407744407654,
+      "max_abs_probability_difference_from_mps": 1.30385160446167e-08,
+      "resident_repeat_identical": true
+    },
+    "bert": {
+      "device": "cpu",
+      "predicted_label": "Billing and Payments",
+      "confidence": 0.9515731334686279,
+      "max_abs_probability_difference_from_mps": 1.1920928955078125e-07,
+      "resident_repeat_identical": true
+    }
+  }
+}

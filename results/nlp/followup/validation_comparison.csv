@@ -1,0 +1,6 @@
+stage,model,learning_rate,schedule,warmup_ratio,patience,max_epochs,warmup_steps,epochs_run,best_epoch,validation_macro_f1,delta_vs_same_baseline_pp,fit_seconds,stop_reason,selected
+baseline,distilbert,2e-05,constant,0.0,,2,0,2,2,0.5868997796515327,0.0,68.68302920903079,epoch limit,False
+baseline,bert,2e-05,constant,0.0,,2,0,2,1,0.5605579719740272,0.0,127.6087892500218,epoch limit,False
+primary,distilbert,2e-05,linear,0.1,2.0,5,77,5,5,0.6220432535672342,3.5143473915701495,165.14037070795894,epoch limit,False
+primary,bert,2e-05,linear,0.1,2.0,5,77,5,5,0.6065742417199664,4.60162697459392,323.26420362491626,epoch limit,False
+higher_lr,distilbert,3e-05,linear,0.1,2.0,5,77,5,4,0.6387942475172446,5.1894467865711835,165.37769187497906,epoch limit,True

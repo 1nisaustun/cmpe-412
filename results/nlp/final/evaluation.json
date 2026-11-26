@@ -1,0 +1,60 @@
+{
+  "environment": {
+    "python": "3.12.4",
+    "torch": "2.9.1",
+    "transformers": "4.57.6",
+    "macos": "26.6.2",
+    "machine": "arm64",
+    "chip": "Apple M4 Pro",
+    "unified_memory_gib": 24.0,
+    "device": "mps",
+    "mps_built": true,
+    "mps_available": true
+  },
+  "test_csv_sha256": "e6441f6ee49d2c78b7f4ced5429e0e684984b9d0437665a1eb3ca4a1efd04990",
+  "test_rows": 525,
+  "frozen_selection_sha256": "0bcd9269716e9c9b8e97233ad51e996835ebd7c60b8826124277f2238a670745",
+  "integration_model": "distilbert",
+  "reload_checks": {
+    "distilbert": {
+      "examples": 3,
+      "max_abs_probability_error": 0.0,
+      "labels_matched": true,
+      "prediction_api_checked": true
+    },
+    "bert": {
+      "examples": 3,
+      "max_abs_probability_error": 0.0,
+      "labels_matched": true,
+      "prediction_api_checked": true
+    }
+  },
+  "latency": {
+    "split": "validation",
+    "warmup_rows": [
+      0,
+      7
+    ],
+    "measured_rows_inclusive": [
+      8,
+      71
+    ],
+    "batch_size": 1,
+    "includes": "tokenization through returned prediction; synchronized MPS"
+  },
+  "output_sha256": {
+    "comparison.md": "0c9a665a30f9ac705a3addf89303194e14e208f2b08b209c915adf5a89793702",
+    "learning_curves.png": "17be6ba1987bf717ed83d6a8e7a8e276683db832f931953b36860dfe87a8351e",
+    "confusion_matrices.png": "5bb18071554a757946e7142ffee15ad95fe2a0194b0fc8d194a4ec3a4fea2a47",
+    "training_history.csv": "248403472cd6194ca0540730a9f864f52588c955f113bde83f89708b34c872b2",
+    "comparison.csv": "d45a8c61e18200e1a4d00aa28c7c7dd04434ac3a11be14e6224853ec392007f8",
+    "bert/classification_report.csv": "b3dc9652d205b6301b6acfba4f32235c408f891420f8c73194e33a751934a5dc",
+    "bert/test_predictions.csv": "f0d5c690482163879f3fc8943c417721d70065bbd32b4cd5a03efa40483b2bcf",
+    "bert/confusion_matrix.csv": "22e415a4e38011d16a067d87a27505c71f24ccdc7c9acc7ac7966768d8c2dcf9",
+    "bert/latency.csv": "373702c62d6f84a908032ecf713c6c1247c37d31e2f1883019d8b673517f2651",
+    "distilbert/classification_report.csv": "0937ca7da6a1fe725cec126e7b209bd57ddf94d9b464d5eb8901e9599c5a74ce",
+    "distilbert/test_predictions.csv": "696269b6b6e2062f5689e282327cfffec6b6cbd897da28bf1e01d25509179cbb",
+    "distilbert/confusion_matrix.csv": "d2ed9f963226ffee379e4026214e20d1a1f8756ebe3de55f0c559f7eb67875da",
+    "distilbert/latency.csv": "94e3ded877f68e4e6f01341fd8a9a12c09ecbe101d32b8c586f998184885ea48"
+  }
+}
