@@ -1,0 +1,21 @@
+# Integration application (workstream 5) runtime dependencies.
+# Install from the repository root:
+#   .\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+
+# --- Transformer inference (same pins as Person 3's model bundle) ---
+torch==2.9.1
+transformers==4.57.6
+numpy==2.2.6
+
+# --- Backend API ---
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+PyYAML==6.0.4
+
+# --- Tests ---
+pytest==9.2.0
+httpx==0.28.1
+
+# Frontend packages (streamlit, requests, pandas, plotly) are added in Phase 4.
+# scikit-learn / joblib are added when Person 2's models are integrated.

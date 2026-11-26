@@ -1,0 +1,34 @@
+"""Central configuration: file locations and tunable values.
+
+Everything that might change between machines or demo runs lives here, so the
+rest of the code never hard-codes a path or a threshold.
+"""
+
+import os
+from pathlib import Path
+
+# Repository root: app/backend/settings.py -> parents[2] == cmpe-412/
+ROOT = Path(__file__).resolve().parents[2]
+
+MODELS_CONFIG = ROOT / "app" / "config" / "models.yaml"
+ROUTING_CONFIG = ROOT / "app" / "config" / "routing.yaml"
+
+# Person 1's label mapping is the single source of truth for category names.
+LABEL_MAPPING = ROOT / "data" / "processed" / "label_mapping.json"
+
+# Human-in-the-Loop: predictions below this confidence go to human review.
+# Provisional value; Phase 5 selects it from validation-set confidences.
+# Override without editing code:  $env:HITL_CONFIDENCE_THRESHOLD = "0.7"
+CONFIDENCE_THRESHOLD = float(os.getenv("HITL_CONFIDENCE_THRESHOLD", "0.60"))
+if not 0.0 <= CONFIDENCE_THRESHOLD <= 1.0:
+    raise ValueError("HITL_CONFIDENCE_THRESHOLD must be between 0 and 1.")
+
+# Input limits enforced by the API schemas.
+MAX_SUBJECT_LENGTH = 500
+MAX_BODY_LENGTH = 10_000
+
+
+def resolve_path(path: str | Path) -> Path:
+    """Turn a path from a config file into an absolute path (relative = from ROOT)."""
+    path = Path(path)
+    return path if path.is_absolute() else ROOT / path

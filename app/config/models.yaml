@@ -1,0 +1,49 @@
+# Models served by the backend.
+#
+# Each entry is wrapped by the adapter named in `adapter` (see
+# app/backend/classifiers/registry.py). Relative paths are resolved from the
+# repository root. A model that fails to load is reported as "unavailable" by
+# GET /models; the other models keep working.
+#
+# To add a teammate's model: add an entry here (and, for a new model family,
+# one adapter class). No other code changes are needed.
+
+models:
+  # --- Person 3: Transformer models (docs/nlp/integration.md) ---
+  - key: distilbert
+    display_name: DistilBERT
+    adapter: transformer
+    enabled: true
+    default: true            # validation-selected router (results/nlp/optimized_selection.json)
+    params:
+      bundle_dir: artifacts/nlp/cmpe412_transformers
+      model_name: distilbert
+      device: cpu
+    evaluation_dir: results/nlp/optimized/distilbert
+
+  - key: bert
+    display_name: BERT
+    adapter: transformer
+    enabled: true
+    params:
+      bundle_dir: artifacts/nlp/cmpe412_transformers
+      model_name: bert
+      device: cpu
+    evaluation_dir: results/nlp/optimized/bert
+
+  # --- Person 2: Classical ML models (enable when delivered) ---
+  # - key: logreg
+  #   display_name: Logistic Regression
+  #   adapter: sklearn
+  #   enabled: true
+  #   params:
+  #     model_path: artifacts/classical/logreg.joblib
+  #   evaluation_dir: results/classical/logreg
+
+  # --- Person 4: LLM models (enable when delivered) ---
+  # - key: llm_zero_shot
+  #   display_name: LLM (zero-shot)
+  #   adapter: llm
+  #   enabled: true
+  #   params: {}
+  #   evaluation_dir: results/llm/zero_shot
