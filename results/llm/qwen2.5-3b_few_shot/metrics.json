@@ -1,0 +1,91 @@
+{
+  "experiment": "qwen2.5-3b_few_shot",
+  "model": "qwen2.5:3b",
+  "mode": "few_shot",
+  "test_rows": 525,
+  "test_csv_sha256": "e6441f6ee49d2c78b7f4ced5429e0e684984b9d0437665a1eb3ca4a1efd04990",
+  "accuracy": 0.4114285714285714,
+  "macro_precision": 0.7050813977345063,
+  "macro_recall": 0.41142857142857137,
+  "macro_f1": 0.3794224221021424,
+  "parse_errors": 0,
+  "retried_rows": 0,
+  "per_class": {
+    "Technical Support": {
+      "precision": 0.28034682080924855,
+      "recall": 0.9238095238095239,
+      "f1-score": 0.43015521064301554,
+      "support": 105
+    },
+    "Billing and Payments": {
+      "precision": 0.9636363636363636,
+      "recall": 0.5047619047619047,
+      "f1-score": 0.6625,
+      "support": 105
+    },
+    "Returns and Exchanges": {
+      "precision": 1.0,
+      "recall": 0.01904761904761905,
+      "f1-score": 0.03738317757009346,
+      "support": 105
+    },
+    "Service Outages and Maintenance": {
+      "precision": 0.8620689655172413,
+      "recall": 0.23809523809523808,
+      "f1-score": 0.3731343283582089,
+      "support": 105
+    },
+    "Sales and Pre-Sales": {
+      "precision": 0.41935483870967744,
+      "recall": 0.37142857142857144,
+      "f1-score": 0.393939393939394,
+      "support": 105
+    }
+  },
+  "confusion_matrix": [
+    [
+      97,
+      0,
+      0,
+      2,
+      6
+    ],
+    [
+      34,
+      53,
+      0,
+      0,
+      18
+    ],
+    [
+      82,
+      1,
+      2,
+      0,
+      20
+    ],
+    [
+      70,
+      0,
+      0,
+      25,
+      10
+    ],
+    [
+      63,
+      1,
+      0,
+      2,
+      39
+    ]
+  ],
+  "mean_seconds_per_email": 3.25372428539429,
+  "median_seconds_per_email": 3.057225914000014,
+  "total_seconds": 1708.2052498320022,
+  "prompt_eval_count_total": 720735,
+  "eval_count_total": 4625,
+  "prompt_eval_count_mean": 1372.8285714285714,
+  "eval_count_mean": 8.80952380952381,
+  "cost_usd": 0.0,
+  "hardware": "Intel Core i7-9750H CPU, 16 GB RAM, no GPU (Ollama, Q4_K_M weights)"
+}

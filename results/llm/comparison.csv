@@ -1,0 +1,5 @@
+method,model,approach,test_rows,accuracy,macro_precision,macro_recall,macro_f1,parse_errors,mean_seconds_per_email,total_minutes,prompt_tokens_total,output_tokens_total,cost_usd
+qwen2.5-3b_few_shot,qwen2.5:3b,few-shot prompting,525,0.4114285714285714,0.7050813977345063,0.41142857142857137,0.3794224221021424,0,3.25372428539429,28.470087497200037,720735,4625,0.0
+qwen2.5-3b_zero_shot,qwen2.5:3b,zero-shot prompting,525,0.4895238095238095,0.7027961649612257,0.48952380952380947,0.45747040440173625,0,2.9016421942019046,25.389369199266664,136410,4949,0.0
+distilbert_finetuned,distilbert,fine-tuned (results/nlp/optimized),525,0.6438095238095238,0.6683159113732022,0.6438095238095238,0.6506444808116776,,,,,,0.0
+bert_finetuned,bert,fine-tuned (results/nlp/optimized),525,0.64,0.6398449147968936,0.6399999999999999,0.6378330564824538,,,,,,0.0
