@@ -17,5 +17,9 @@ PyYAML==6.0.4
 pytest==9.2.0
 httpx==0.28.1
 
-# Frontend packages (streamlit, requests, pandas, plotly) are added in Phase 4.
+# --- Frontend (Streamlit) ---
+streamlit==1.67.0
+requests==2.34.2
+pandas==3.1.1
+
 # scikit-learn / joblib are added when Person 2's models are integrated.
