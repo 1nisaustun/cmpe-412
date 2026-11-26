@@ -55,6 +55,13 @@ label_id, label_name = predict("Invoice query\nMy subscription was charged twice
 - Returns `(label_id, label_name)`; `(None, "parse_error")` if the model answer is still invalid after one retry.
 - No confidence score: in `test_predictions.csv` the `confidence` and `prob_0`..`prob_4` columns are empty.
 
+**In the integration app** (`app/`, Sude's FastAPI/Streamlit system) the adapter
+`app/backend/classifiers/llm.py` (`LLMClassifier`, family `llm`) wraps the same code. It is registered in
+`app/backend/classifiers/registry.py`, and `app/config/models.yaml` defines two models, `llm_zero_shot` and
+`llm_few_shot`. If Ollama is not running or the model is not pulled, both show as `unavailable` in `GET /models` and the
+other models keep working. Confidence is `None` (`confidence_type: none`), so the router sends LLM predictions to human
+review. The first few-shot request takes ~20 s while Ollama caches the example prefix; later ones take ~3 s.
+
 `test_predictions.csv` uses exactly the same columns and row order as `results/nlp/optimized/*/test_predictions.csv`
 (`test_row_index`, `text_sha256` = SHA-256 of the UTF-8 `text`, true/predicted id and name, confidence, probabilities), so
 rows can be joined on `test_row_index` + `text_sha256`.

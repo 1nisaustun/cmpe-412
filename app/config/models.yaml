@@ -40,10 +40,23 @@ models:
   #     model_path: artifacts/classical/logreg.joblib
   #   evaluation_dir: results/classical/logreg
 
-  # --- Person 4: LLM models (enable when delivered) ---
-  # - key: llm_zero_shot
-  #   display_name: LLM (zero-shot)
-  #   adapter: llm
-  #   enabled: true
-  #   params: {}
-  #   evaluation_dir: results/llm/zero_shot
+  # --- Person 4: LLM models (docs/llm/README.md) ---
+  # Needs a running Ollama server with the model pulled: ollama pull qwen2.5:3b
+  # No confidence score, so every LLM prediction goes to human review.
+  - key: llm_zero_shot
+    display_name: Qwen2.5-3B (zero-shot)
+    adapter: llm
+    enabled: true
+    params:
+      mode: zero_shot
+      model: qwen2.5:3b
+    evaluation_dir: results/llm/qwen2.5-3b_zero_shot
+
+  - key: llm_few_shot
+    display_name: Qwen2.5-3B (few-shot)
+    adapter: llm
+    enabled: true
+    params:
+      mode: few_shot
+      model: qwen2.5:3b
+    evaluation_dir: results/llm/qwen2.5-3b_few_shot
