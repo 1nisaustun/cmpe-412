@@ -1,0 +1,33 @@
+# Category -> support department routing table.
+#
+# Keys must match the category names in data/processed/label_mapping.json
+# exactly; the backend checks this at startup and refuses to start otherwise.
+# Department names, queue codes and SLA targets are the project's simulated
+# support organisation and can be edited freely.
+
+departments:
+  Technical Support:
+    name: Technical Support Team
+    queue: tech
+    sla_hours: 8
+  Billing and Payments:
+    name: Billing Department
+    queue: billing
+    sla_hours: 24
+  Returns and Exchanges:
+    name: Returns & Exchanges Team
+    queue: returns
+    sla_hours: 48
+  Service Outages and Maintenance:
+    name: Incident Response Team
+    queue: incident
+    sla_hours: 1
+  Sales and Pre-Sales:
+    name: Sales Team
+    queue: sales
+    sla_hours: 24
+
+# Where uncertain predictions go (Human-in-the-Loop).
+human_review:
+  name: Human Review Queue
+  queue: review
