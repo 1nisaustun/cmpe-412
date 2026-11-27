@@ -1,0 +1,11 @@
+# Streamlit settings for the project UI (read from the repository root).
+
+[server]
+# Do not ask for an e-mail address in the terminal on first run, and do not
+# open a browser automatically: open http://localhost:8501 yourself.
+headless = true
+port = 8501
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false

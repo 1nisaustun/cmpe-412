@@ -1,0 +1,91 @@
+{
+  "experiment": "qwen2.5-3b_zero_shot",
+  "model": "qwen2.5:3b",
+  "mode": "zero_shot",
+  "test_rows": 525,
+  "test_csv_sha256": "e6441f6ee49d2c78b7f4ced5429e0e684984b9d0437665a1eb3ca4a1efd04990",
+  "accuracy": 0.4895238095238095,
+  "macro_precision": 0.7027961649612257,
+  "macro_recall": 0.48952380952380947,
+  "macro_f1": 0.45747040440173625,
+  "parse_errors": 0,
+  "retried_rows": 0,
+  "per_class": {
+    "Technical Support": {
+      "precision": 0.3459915611814346,
+      "recall": 0.780952380952381,
+      "f1-score": 0.47953216374269,
+      "support": 105
+    },
+    "Billing and Payments": {
+      "precision": 0.9473684210526315,
+      "recall": 0.5142857142857142,
+      "f1-score": 0.6666666666666666,
+      "support": 105
+    },
+    "Returns and Exchanges": {
+      "precision": 1.0,
+      "recall": 0.009523809523809525,
+      "f1-score": 0.01886792452830189,
+      "support": 105
+    },
+    "Service Outages and Maintenance": {
+      "precision": 0.8181818181818182,
+      "recall": 0.5142857142857142,
+      "f1-score": 0.6315789473684209,
+      "support": 105
+    },
+    "Sales and Pre-Sales": {
+      "precision": 0.4024390243902439,
+      "recall": 0.6285714285714286,
+      "f1-score": 0.49070631970260226,
+      "support": 105
+    }
+  },
+  "confusion_matrix": [
+    [
+      82,
+      0,
+      0,
+      8,
+      15
+    ],
+    [
+      21,
+      54,
+      0,
+      0,
+      30
+    ],
+    [
+      61,
+      2,
+      1,
+      2,
+      39
+    ],
+    [
+      36,
+      1,
+      0,
+      54,
+      14
+    ],
+    [
+      37,
+      0,
+      0,
+      2,
+      66
+    ]
+  ],
+  "mean_seconds_per_email": 2.9016421942019046,
+  "median_seconds_per_email": 2.7819705519999616,
+  "total_seconds": 1523.362151956,
+  "prompt_eval_count_total": 136410,
+  "eval_count_total": 4949,
+  "prompt_eval_count_mean": 259.8285714285714,
+  "eval_count_mean": 9.426666666666666,
+  "cost_usd": 0.0,
+  "hardware": "Intel Core i7-9750H CPU, 16 GB RAM, no GPU (Ollama, Q4_K_M weights)"
+}

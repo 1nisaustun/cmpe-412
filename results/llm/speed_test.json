@@ -1,0 +1,36 @@
+{
+  "rows_per_test": 20,
+  "test_rows": 525,
+  "threshold_minutes": 90,
+  "runs": [
+    {
+      "model": "qwen2.5:7b",
+      "mode": "zero_shot",
+      "mean_seconds_per_email": 8.67,
+      "estimated_minutes_525": 75.9,
+      "over_threshold": false
+    },
+    {
+      "model": "qwen2.5:7b",
+      "mode": "few_shot",
+      "mean_seconds_per_email": 12.57,
+      "estimated_minutes_525": 110.0,
+      "over_threshold": true
+    },
+    {
+      "model": "qwen2.5:3b",
+      "mode": "zero_shot",
+      "mean_seconds_per_email": 3.31,
+      "estimated_minutes_525": 29.0,
+      "over_threshold": false
+    },
+    {
+      "model": "qwen2.5:3b",
+      "mode": "few_shot",
+      "mean_seconds_per_email": 4.64,
+      "estimated_minutes_525": 40.6,
+      "over_threshold": false
+    }
+  ],
+  "decision": "qwen2.5:7b few-shot was estimated above 90 minutes, so both experiments use qwen2.5:3b on the full 525-row test set (3b estimates are below 90 minutes; no subset needed)."
+}
