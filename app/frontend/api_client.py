@@ -52,3 +52,15 @@ def get_models() -> dict:
 
 def classify(subject: str, body: str, model_key: str | None) -> dict:
     return _request("POST", "/classify", json={"subject": subject, "body": body, "model_key": model_key})
+
+
+def compare(subject: str, body: str, model_keys: list[str] | None) -> dict:
+    return _request("POST", "/compare", json={"subject": subject, "body": body, "model_keys": model_keys})
+
+
+def get_metrics() -> dict:
+    return _request("GET", "/metrics")
+
+
+def run_benchmark(model_keys: list[str] | None = None, samples: int = 64) -> dict:
+    return _request("POST", "/benchmark", json={"model_keys": model_keys, "samples": samples})

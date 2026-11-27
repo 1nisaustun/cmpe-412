@@ -7,6 +7,13 @@
 #
 # To add a teammate's model: add an entry here (and, for a new model family,
 # one adapter class). No other code changes are needed.
+#
+# evaluation_dir feeds the Dashboard (GET /metrics). It must contain the test
+# split results in Person 3's format (results/nlp/optimized/<model>/):
+#   classification_report.csv  label_id,label,precision,recall,f1,support
+#   confusion_matrix.csv       true_label,<one column per predicted label>
+#   latency.csv                (optional) one latency_ms value per email
+# latency_note says where/how latency.csv was measured.
 
 models:
   # --- Person 3: Transformer models (docs/nlp/integration.md) ---
@@ -20,6 +27,7 @@ models:
       model_name: distilbert
       device: cpu
     evaluation_dir: results/nlp/optimized/distilbert
+    latency_note: Person 3 measurement on Apple M4 Pro GPU (MPS), batch size 1
 
   - key: bert
     display_name: BERT
@@ -30,6 +38,7 @@ models:
       model_name: bert
       device: cpu
     evaluation_dir: results/nlp/optimized/bert
+    latency_note: Person 3 measurement on Apple M4 Pro GPU (MPS), batch size 1
 
   # --- Person 2: Classical ML models (enable when delivered) ---
   # - key: logreg

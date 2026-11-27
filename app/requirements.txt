@@ -21,5 +21,6 @@ httpx==0.28.1
 streamlit==1.67.0
 requests==2.34.2
 pandas==3.1.1
+altair==6.3.0
 
 # scikit-learn / joblib are added when Person 2's models are integrated.

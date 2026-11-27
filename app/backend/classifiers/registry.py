@@ -48,6 +48,7 @@ class ModelEntry:
     enabled: bool = True
     is_default: bool = False
     evaluation_dir: str | None = None
+    latency_note: str | None = None
     family: str = "unknown"
     status: str = UNAVAILABLE
     error: str | None = None
@@ -75,6 +76,7 @@ class ModelRegistry:
                 enabled=item.get("enabled", True),
                 is_default=item.get("default", False),
                 evaluation_dir=item.get("evaluation_dir"),
+                latency_note=item.get("latency_note"),
             )
             for item in config.get("models") or []
         ]
@@ -111,6 +113,11 @@ class ModelRegistry:
 
     def entries(self) -> list[ModelEntry]:
         return list(self._entries.values())
+
+    def entry(self, key: str) -> ModelEntry:
+        if key not in self._entries:
+            raise ModelNotFoundError(key)
+        return self._entries[key]
 
     def ready_keys(self) -> list[str]:
         return [e.key for e in self._entries.values() if e.status == READY]

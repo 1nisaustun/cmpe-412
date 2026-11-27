@@ -16,7 +16,22 @@ _ALLOW_MODEL_FIELDS = ConfigDict(protected_namespaces=())
 
 
 # ----------------------------------------------------------------- requests
-class ClassifyRequest(BaseModel):
+class EmailInput(BaseModel):
+    """Subject + body with the validation rules shared by every email endpoint."""
+
+    model_config = ConfigDict(protected_namespaces=())
+
+    subject: str | None = Field(default=None, max_length=MAX_SUBJECT_LENGTH, description="Email subject (may be empty).")
+    body: str | None = Field(default=None, max_length=MAX_BODY_LENGTH, description="Email body.")
+
+    @model_validator(mode="after")
+    def require_some_text(self):
+        if not (self.subject or "").strip() and not (self.body or "").strip():
+            raise ValueError("Provide a non-empty email subject or body.")
+        return self
+
+
+class ClassifyRequest(EmailInput):
     model_config = ConfigDict(
         protected_namespaces=(),
         json_schema_extra={"examples": [{
@@ -26,15 +41,28 @@ class ClassifyRequest(BaseModel):
         }]},
     )
 
-    subject: str | None = Field(default=None, max_length=MAX_SUBJECT_LENGTH, description="Email subject (may be empty).")
-    body: str | None = Field(default=None, max_length=MAX_BODY_LENGTH, description="Email body.")
     model_key: str | None = Field(default=None, description="Model to use (see GET /models). Empty = default model.")
 
-    @model_validator(mode="after")
-    def require_some_text(self):
-        if not (self.subject or "").strip() and not (self.body or "").strip():
-            raise ValueError("Provide a non-empty email subject or body.")
-        return self
+
+class CompareRequest(EmailInput):
+    model_config = ConfigDict(
+        protected_namespaces=(),
+        json_schema_extra={"examples": [{
+            "subject": "Enterprise plan pricing",
+            "body": "Could you send pricing details for 50 users and arrange a product demo?",
+            "model_keys": None,
+        }]},
+    )
+
+    model_keys: list[str] | None = Field(
+        default=None, max_length=20, description="Models to compare. Empty = every ready model.")
+
+
+class BenchmarkRequest(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_keys: list[str] | None = Field(default=None, max_length=20, description="Empty = every ready model.")
+    samples: int = Field(default=64, ge=8, le=200, description="Validation emails to time after 8 warm-up emails.")
 
 
 # ---------------------------------------------------------------- responses
@@ -88,3 +116,79 @@ class HealthResponse(BaseModel):
     models_ready: int
     models_configured: int
     confidence_threshold: float
+
+
+# ------------------------------------------------------------- comparison
+class CompareItem(BaseModel):
+    model_config = _ALLOW_MODEL_FIELDS
+
+    model_key: str
+    model_name: str
+    ok: bool
+    prediction: PredictionOut | None = None
+    routing: RoutingOut | None = None
+    error: str | None = Field(default=None, description="Why this model gave no prediction.")
+
+
+class CompareResponse(BaseModel):
+    results: list[CompareItem]
+    all_agree: bool = Field(description="True when every successful model predicted the same category.")
+    votes: dict[str, list[str]] = Field(description="Predicted category -> names of the models that chose it.")
+
+
+# ---------------------------------------------------------------- metrics
+class ClassMetricsOut(BaseModel):
+    label_id: int
+    label: str
+    precision: float
+    recall: float
+    f1: float
+    support: int
+
+
+class LatencyOut(BaseModel):
+    median_ms: float
+    p95_ms: float
+    samples: int
+
+
+class ModelMetrics(BaseModel):
+    model_config = _ALLOW_MODEL_FIELDS
+
+    model_key: str
+    display_name: str
+    family: str
+    source: str | None = Field(description="Folder the results were read from.")
+    available: bool
+    error: str | None = None
+    accuracy: float | None = None
+    macro_precision: float | None = None
+    macro_recall: float | None = None
+    macro_f1: float | None = None
+    test_rows: int | None = None
+    per_class: list[ClassMetricsOut] = []
+    confusion_labels: list[str] = []
+    confusion_matrix: list[list[int]] = []
+    latency: LatencyOut | None = None
+    latency_note: str | None = None
+
+
+class MetricsResponse(BaseModel):
+    models: list[ModelMetrics]
+
+
+# -------------------------------------------------------------- benchmark
+class BenchmarkItem(BaseModel):
+    model_config = _ALLOW_MODEL_FIELDS
+
+    model_key: str
+    model_name: str
+    ok: bool
+    latency: LatencyOut | None = None
+    error: str | None = None
+
+
+class BenchmarkResponse(BaseModel):
+    hardware: str
+    warmup_emails: int
+    results: list[BenchmarkItem]

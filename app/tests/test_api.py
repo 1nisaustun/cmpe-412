@@ -127,3 +127,72 @@ def test_too_long_subject_is_rejected(client):
 def test_unknown_model_returns_404(client):
     response = client.post("/classify", json={**REFUND_EMAIL, "model_key": "does_not_exist"})
     assert response.status_code == 404
+
+
+# ------------------------------------------------------- Phase 5a: compare
+@needs_models
+def test_compare_runs_every_ready_model(client):
+    response = client.post("/compare", json=REFUND_EMAIL)
+    assert response.status_code == 200
+    body = response.json()
+    assert [r["model_key"] for r in body["results"]] == ["distilbert", "bert"]
+    assert all(r["ok"] for r in body["results"])
+    voted = sorted(name for names in body["votes"].values() for name in names)
+    assert voted == ["BERT", "DistilBERT"]
+    assert body["all_agree"] == (len(body["votes"]) == 1)
+
+
+@needs_models
+def test_compare_selected_model_matches_classify(client):
+    compared = client.post("/compare", json={**REFUND_EMAIL, "model_keys": ["distilbert"]}).json()
+    single = client.post("/classify", json={**REFUND_EMAIL, "model_key": "distilbert"}).json()
+    assert compared["results"][0]["prediction"]["confidence"] == pytest.approx(single["prediction"]["confidence"])
+
+
+def test_compare_unknown_model_returns_404(client):
+    response = client.post("/compare", json={**REFUND_EMAIL, "model_keys": ["distilbert", "nope"]})
+    assert response.status_code == 404
+
+
+def test_compare_rejects_empty_email(client):
+    assert client.post("/compare", json={"subject": "", "body": " "}).status_code == 422
+
+
+# ------------------------------------------------------- Phase 5a: metrics
+def _person3_comparison():
+    import csv
+    path = settings.ROOT / "results" / "nlp" / "optimized" / "comparison.csv"
+    with path.open(newline="", encoding="utf-8") as f:
+        return {row["model"]: row for row in csv.DictReader(f)}
+
+
+def test_metrics_match_person3_published_results(client):
+    """Dashboard values must equal results/nlp/optimized/comparison.csv (Evaluation phase)."""
+    published = _person3_comparison()
+    metrics = {m["model_key"]: m for m in client.get("/metrics").json()["models"]}
+    for key in ("distilbert", "bert"):
+        ours, theirs = metrics[key], published[key]
+        assert ours["available"], ours["error"]
+        for field in ("accuracy", "macro_precision", "macro_recall", "macro_f1"):
+            assert ours[field] == pytest.approx(float(theirs[field]), abs=1e-9), field
+        assert ours["test_rows"] == int(theirs["test_rows"]) == 525
+        assert ours["latency"]["median_ms"] == pytest.approx(float(theirs["latency_median_ms"]), abs=1e-9)
+        assert ours["latency"]["p95_ms"] == pytest.approx(float(theirs["latency_p95_ms"]), abs=1e-9)
+        assert len(ours["confusion_matrix"]) == 5 and sum(map(sum, ours["confusion_matrix"])) == 525
+
+
+# ----------------------------------------------------- Phase 5a: benchmark
+@needs_models
+def test_benchmark_measures_each_model(client):
+    response = client.post("/benchmark", json={"samples": 8})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["warmup_emails"] == 8
+    for item in body["results"]:
+        assert item["ok"]
+        assert item["latency"]["samples"] == 8
+        assert 0 < item["latency"]["median_ms"] <= item["latency"]["p95_ms"]
+
+
+def test_benchmark_rejects_too_few_samples(client):
+    assert client.post("/benchmark", json={"samples": 2}).status_code == 422
