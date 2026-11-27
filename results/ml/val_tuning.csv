@@ -1,0 +1,15 @@
+Model,Parametre,Val Macro F1
+Naive Bayes,alpha=0.01,0.6527192795079249
+Naive Bayes,alpha=0.1,0.6270552882923559
+Naive Bayes,alpha=0.5,0.5786291626393728
+Naive Bayes,alpha=1.0,0.5779154964575277
+Logistic Regression,C=0.1,0.5664482937715791
+Logistic Regression,C=1,0.6384911756002308
+Logistic Regression,C=10,0.6776719414783879
+Logistic Regression,C=100,0.6854128729377977
+SVM (Linear),C=0.01,0.5566878954525564
+SVM (Linear),C=0.1,0.6325011819820003
+SVM (Linear),C=1,0.6814522270885867
+SVM (Linear),C=10,0.6764419944497151
+Random Forest,n_estimators=200,0.6929114435363342
+Random Forest,n_estimators=500,0.6755915232479711

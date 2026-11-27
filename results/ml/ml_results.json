@@ -1,0 +1,42 @@
+[
+  {
+    "Model":"SVM (Linear)",
+    "Parametre":"C=1",
+    "Accuracy":0.6914285714,
+    "Precision (macro)":0.6942363254,
+    "Recall (macro)":0.6914285714,
+    "F1 (macro)":0.6905105835,
+    "Eğitim süresi (sn)":0.4856436253,
+    "Tahmin süresi (ms\/e-posta)":0.1068510328
+  },
+  {
+    "Model":"Logistic Regression",
+    "Parametre":"C=100",
+    "Accuracy":0.6876190476,
+    "Precision (macro)":0.6932559758,
+    "Recall (macro)":0.6876190476,
+    "F1 (macro)":0.6875492732,
+    "Eğitim süresi (sn)":1.6529569626,
+    "Tahmin süresi (ms\/e-posta)":0.0943261101
+  },
+  {
+    "Model":"Random Forest",
+    "Parametre":"n_estimators=200",
+    "Accuracy":0.6761904762,
+    "Precision (macro)":0.6877591955,
+    "Recall (macro)":0.6761904762,
+    "F1 (macro)":0.6771749265,
+    "Eğitim süresi (sn)":2.8108522892,
+    "Tahmin süresi (ms\/e-posta)":0.3021521795
+  },
+  {
+    "Model":"Naive Bayes",
+    "Parametre":"alpha=0.01",
+    "Accuracy":0.6419047619,
+    "Precision (macro)":0.6563467801,
+    "Recall (macro)":0.6419047619,
+    "F1 (macro)":0.6455163084,
+    "Eğitim süresi (sn)":0.4132192135,
+    "Tahmin süresi (ms\/e-posta)":0.0966335478
+  }
+]
