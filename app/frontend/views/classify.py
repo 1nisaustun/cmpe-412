@@ -57,8 +57,10 @@ with right:
 
         # Routing decision first: this is what the support team acts on.
         if routing["needs_human_review"]:
-            st.warning(f"🧑‍💼 **Sent to {routing['assigned_queue']} queue for human review**  \n"
+            st.warning(f"🧑‍💼 **Sent to {routing['assigned_queue']} queue for human review**"
+                       f" (ticket #{result['review_id']})  \n"
                        f"{routing['reason']}  \nSuggested department: **{routing['suggested_department']}**")
+            st.page_link("views/review_queue.py", label="Open the Review Queue", icon="➡️")
         else:
             st.success(f"✅ **Routed to {routing['suggested_department']}** "
                        f"(queue `{routing['assigned_queue']}`, target response {routing['sla_hours']:g} h)  \n"

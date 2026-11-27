@@ -1,0 +1,3 @@
+# Runtime data (human review database). Keep it out of git.
+*
+!.gitignore

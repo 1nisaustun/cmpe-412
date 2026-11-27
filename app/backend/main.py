@@ -15,6 +15,7 @@ from fastapi.responses import RedirectResponse
 from app.backend import settings
 from app.backend.api.routes import router
 from app.backend.classifiers.registry import ModelRegistry
+from app.backend.services.review import ReviewStore
 from app.backend.services.routing import RoutingService
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -28,6 +29,7 @@ async def lifespan(app: FastAPI):
     app.state.routing = RoutingService.from_yaml(
         settings.ROUTING_CONFIG, settings.LABEL_MAPPING, settings.CONFIDENCE_THRESHOLD,
     )
+    app.state.reviews = ReviewStore(settings.REVIEW_DB)   # creates the SQLite file on first run
     registry = ModelRegistry.from_yaml(settings.MODELS_CONFIG)
     registry.load_all()  # models are loaded once and reused for every request
     app.state.registry = registry

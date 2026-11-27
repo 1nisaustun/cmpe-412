@@ -15,6 +15,7 @@ page = st.navigation([
     st.Page("views/classify.py", title="Classify Email", icon="📧", default=True),
     st.Page("views/compare.py", title="Model Comparison", icon="⚖️"),
     st.Page("views/dashboard.py", title="Dashboard", icon="📊"),
+    st.Page("views/review_queue.py", title="Review Queue", icon="🧑‍💼"),
 ])
 page.run()
 

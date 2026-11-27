@@ -65,8 +65,12 @@ st.altair_chart(
 st.subheader("Confusion matrix and per-category results")
 st.caption("Rows are the true category, columns the predicted one. The diagonal shows correct routings.")
 
-for tab, m in zip(st.tabs([m["display_name"] for m in available]), available):
-    with tab:
+# Only the chosen model is drawn. (Charts and tables drawn inside a hidden
+# st.tabs tab render squeezed, so tabs are not used here.)
+names = [m["display_name"] for m in available]
+chosen = st.segmented_control("Model", names, default=names[0], label_visibility="collapsed") or names[0]
+for m in available:
+    if m["display_name"] == chosen:
         labels = m["confusion_labels"]
         cells = pd.DataFrame([
             {"True category": true, "Predicted category": pred, "Emails": m["confusion_matrix"][i][j]}
@@ -87,14 +91,12 @@ for tab, m in zip(st.tabs([m["display_name"] for m in available]), available):
             text="Emails:Q",
             color=alt.condition(alt.datum.Emails > high, alt.value("white"), alt.value("black")),
         )
-        left, right = st.columns([3, 2], gap="large")
-        with left:
-            st.altair_chart((heatmap + numbers).properties(height=380), width="stretch")
-        with right:
-            per_class = pd.DataFrame(m["per_class"])[["label", "precision", "recall", "f1", "support"]]
-            per_class.columns = ["Category", "Precision", "Recall", "F1", "Emails"]
-            st.dataframe(per_class, hide_index=True, width="stretch", column_config={
-                c: score_format for c in ("Precision", "Recall", "F1")})
+        # Stacked, not side by side: the matrix needs the full width on small screens and projectors.
+        st.altair_chart((heatmap + numbers).properties(height=380), width="stretch")
+        per_class = pd.DataFrame(m["per_class"])[["label", "precision", "recall", "f1", "support"]]
+        per_class.columns = ["Category", "Precision", "Recall", "F1", "Emails"]
+        st.dataframe(per_class, hide_index=True, width="stretch", column_config={
+            c: score_format for c in ("Precision", "Recall", "F1")})
 
 # --- Latency --------------------------------------------------------------------
 st.subheader("Inference time")

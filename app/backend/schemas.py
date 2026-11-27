@@ -6,6 +6,8 @@ FastAPI uses these classes to:
   * generate the interactive documentation at /docs.
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.backend.classifiers.base import ConfidenceType
@@ -116,6 +118,7 @@ class HealthResponse(BaseModel):
     models_ready: int
     models_configured: int
     confidence_threshold: float
+    categories: list[str] = Field(description="The five categories, in label_id order.")
 
 
 # ------------------------------------------------------------- comparison
@@ -193,3 +196,47 @@ class BenchmarkResponse(BaseModel):
     hardware: str
     warmup_emails: int
     results: list[BenchmarkItem]
+
+
+# ----------------------------------------------------------- human review
+class ReviewOut(BaseModel):
+    model_config = _ALLOW_MODEL_FIELDS
+
+    id: int
+    created_at: str
+    subject: str
+    body: str
+    model_key: str
+    model_name: str
+    predicted_category: str
+    confidence: float | None
+    confidence_type: str
+    suggested_department: str
+    reason: str
+    status: str = Field(description="pending | approved | corrected")
+    final_category: str | None
+    final_department: str | None
+    reviewer_note: str | None
+    reviewed_at: str | None
+
+
+class ReviewListResponse(BaseModel):
+    counts: dict[str, int] = Field(description="Number of tickets per status.")
+    reviews: list[ReviewOut]
+
+
+class ReviewDecision(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [
+        {"action": "approve", "note": None},
+        {"action": "correct", "final_category": "Sales and Pre-Sales", "note": "Customer asks for pricing."},
+    ]})
+
+    action: Literal["approve", "correct"]
+    final_category: str | None = Field(default=None, description="Required when action is 'correct'.")
+    note: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def correct_needs_category(self):
+        if self.action == "correct" and not (self.final_category or "").strip():
+            raise ValueError("final_category is required when action is 'correct'.")
+        return self

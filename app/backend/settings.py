@@ -17,11 +17,20 @@ ROUTING_CONFIG = ROOT / "app" / "config" / "routing.yaml"
 LABEL_MAPPING = ROOT / "data" / "processed" / "label_mapping.json"
 
 # Human-in-the-Loop: predictions below this confidence go to human review.
-# Provisional value; Phase 5 selects it from validation-set confidences.
-# Override without editing code:  $env:HITL_CONFIDENCE_THRESHOLD = "0.7"
-CONFIDENCE_THRESHOLD = float(os.getenv("HITL_CONFIDENCE_THRESHOLD", "0.60"))
+#
+# 0.70 was chosen on the VALIDATION split (never the test split) from the
+# deployed DistilBERT's 525 validation predictions
+# (results/nlp/deberta_v3_small/diagnosis/validation_rows.csv):
+#   threshold 0.70 -> 42% of emails to review, auto-routed emails 82.0% correct,
+#                     135 of 190 validation errors caught by a human.
+#   (0.60: 30% to review, 77.3% correct, 56% of errors caught)
+# Override without editing code:  $env:HITL_CONFIDENCE_THRESHOLD = "0.8"
+CONFIDENCE_THRESHOLD = float(os.getenv("HITL_CONFIDENCE_THRESHOLD", "0.70"))
 if not 0.0 <= CONFIDENCE_THRESHOLD <= 1.0:
     raise ValueError("HITL_CONFIDENCE_THRESHOLD must be between 0 and 1.")
+
+# SQLite file holding the human review queue (git-ignored, see app/data/.gitignore).
+REVIEW_DB = Path(os.getenv("REVIEW_DB_PATH", str(ROOT / "app" / "data" / "reviews.db")))
 
 # Input limits enforced by the API schemas.
 MAX_SUBJECT_LENGTH = 500

@@ -69,6 +69,15 @@ def get_metrics() -> dict:
     return _request("GET", "/metrics")
 
 
+def list_reviews(status: str | None = None) -> dict:
+    return _request("GET", "/reviews", params={"status": status} if status else None)
+
+
+def decide_review(review_id: int, action: str, final_category: str | None = None, note: str | None = None) -> dict:
+    return _request("POST", f"/reviews/{review_id}",
+                    json={"action": action, "final_category": final_category, "note": note})
+
+
 def run_benchmark(model_keys: list[str] | None = None, samples: int = 64) -> dict:
     return _request("POST", "/benchmark", timeout=BENCHMARK_TIMEOUT_S,
                     json={"model_keys": model_keys, "samples": samples})

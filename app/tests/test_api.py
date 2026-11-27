@@ -23,10 +23,14 @@ REFUND_EMAIL = {"subject": "Wrong item", "body": "I received the wrong product a
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(tmp_path_factory):
+    # Use a throw-away review database, never the real app/data/reviews.db.
+    original_db = settings.REVIEW_DB
+    settings.REVIEW_DB = tmp_path_factory.mktemp("reviews") / "reviews.db"
     # "with" runs the startup code (model loading) once for all tests.
     with TestClient(fastapi_app) as test_client:
         yield test_client
+    settings.REVIEW_DB = original_db
 
 
 # ------------------------------------------------------------ unit tests
@@ -255,3 +259,92 @@ def test_benchmark_measures_each_model(client):
 
 def test_benchmark_rejects_too_few_samples(client):
     assert client.post("/benchmark", json={"samples": 2}).status_code == 422
+
+
+# ---------------------------------------------- Phase 5b: human review queue
+VAGUE_EMAIL = {"subject": "Question about my order",
+               "body": "Hi, I have a question about my recent order. Can someone contact me?"}
+
+
+def test_default_threshold_is_validation_selected_value():
+    import os
+    if "HITL_CONFIDENCE_THRESHOLD" not in os.environ:
+        assert settings.CONFIDENCE_THRESHOLD == 0.70
+
+
+@needs_models
+def test_confident_prediction_opens_no_ticket(client):
+    body = client.post("/classify", json=REFUND_EMAIL).json()       # DistilBERT 0.92
+    assert body["routing"]["needs_human_review"] is False
+    assert body["review_id"] is None
+
+
+@needs_models
+def test_uncertain_prediction_opens_pending_ticket(client):
+    body = client.post("/classify", json=VAGUE_EMAIL).json()        # DistilBERT ~0.51
+    assert body["routing"]["needs_human_review"] is True
+    ticket = client.get(f"/reviews/{body['review_id']}").json()
+    assert ticket["status"] == "pending"
+    assert ticket["predicted_category"] == body["prediction"]["predicted_category"]
+    assert ticket["confidence"] == pytest.approx(body["prediction"]["confidence"])
+    assert ticket["subject"] == VAGUE_EMAIL["subject"]
+    pending = client.get("/reviews", params={"status": "pending"}).json()
+    assert body["review_id"] in [r["id"] for r in pending["reviews"]]
+    assert pending["counts"]["pending"] >= 1
+
+
+@needs_models
+def test_compare_opens_no_ticket(client):
+    before = client.get("/reviews").json()["counts"]
+    client.post("/compare", json=VAGUE_EMAIL)
+    assert client.get("/reviews").json()["counts"] == before
+
+
+@needs_models
+def test_approve_keeps_model_category(client):
+    review_id = client.post("/classify", json=VAGUE_EMAIL).json()["review_id"]
+    ticket = client.post(f"/reviews/{review_id}", json={"action": "approve"}).json()
+    assert ticket["status"] == "approved"
+    assert ticket["final_category"] == ticket["predicted_category"]
+    assert ticket["final_department"] and ticket["reviewed_at"]
+
+
+@needs_models
+def test_correct_sets_new_category_and_department(client):
+    review_id = client.post("/classify", json=VAGUE_EMAIL).json()["review_id"]
+    predicted = client.get(f"/reviews/{review_id}").json()["predicted_category"]
+    new = "Sales and Pre-Sales" if predicted != "Sales and Pre-Sales" else "Technical Support"
+    ticket = client.post(f"/reviews/{review_id}",
+                         json={"action": "correct", "final_category": new, "note": "checked by agent"}).json()
+    assert ticket["status"] == "corrected"
+    assert ticket["final_category"] == new
+    assert ticket["final_department"] == ("Sales Team" if new == "Sales and Pre-Sales" else "Technical Support Team")
+    assert ticket["reviewer_note"] == "checked by agent"
+
+
+@needs_models
+def test_ticket_cannot_be_resolved_twice(client):
+    review_id = client.post("/classify", json=VAGUE_EMAIL).json()["review_id"]
+    assert client.post(f"/reviews/{review_id}", json={"action": "approve"}).status_code == 200
+    assert client.post(f"/reviews/{review_id}", json={"action": "approve"}).status_code == 409
+
+
+@needs_models
+def test_invalid_corrections_are_rejected(client):
+    review_id = client.post("/classify", json=VAGUE_EMAIL).json()["review_id"]
+    predicted = client.get(f"/reviews/{review_id}").json()["predicted_category"]
+    assert client.post(f"/reviews/{review_id}", json={"action": "correct"}).status_code == 422
+    assert client.post(f"/reviews/{review_id}",
+                       json={"action": "correct", "final_category": "Marketing"}).status_code == 422
+    assert client.post(f"/reviews/{review_id}",
+                       json={"action": "correct", "final_category": predicted}).status_code == 422
+    assert client.get(f"/reviews/{review_id}").json()["status"] == "pending"   # still open
+
+
+def test_unknown_review_returns_404(client):
+    assert client.get("/reviews/999999").status_code == 404
+    assert client.post("/reviews/999999", json={"action": "approve"}).status_code == 404
+
+
+def test_review_list_rejects_unknown_status(client):
+    assert client.get("/reviews", params={"status": "deleted"}).status_code == 422
