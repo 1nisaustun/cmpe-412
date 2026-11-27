@@ -36,6 +36,9 @@ class TransformerClassifier(BaseClassifier):
         from src.nlp.inference import load_email_classifier
 
         self._router = load_email_classifier(self.bundle_dir, model_name=self.model_name, device=self.device)
+        # Warm-up: PyTorch's first prediction is several times slower than later ones.
+        # Doing it here keeps that delay out of the first real request (and the demo).
+        self._router.predict("Warm-up\nThis text only initializes the model.")
 
     def _predict(self, text: str) -> RawPrediction:
         output = self._router.predict(text)
