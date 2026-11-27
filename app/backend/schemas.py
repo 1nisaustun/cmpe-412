@@ -166,6 +166,7 @@ class ModelMetrics(BaseModel):
     macro_recall: float | None = None
     macro_f1: float | None = None
     test_rows: int | None = None
+    no_prediction: int | None = Field(default=None, description="Test emails the model gave no valid answer for.")
     per_class: list[ClassMetricsOut] = []
     confusion_labels: list[str] = []
     confusion_matrix: list[list[int]] = []

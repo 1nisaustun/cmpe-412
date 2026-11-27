@@ -8,12 +8,13 @@
 # To add a teammate's model: add an entry here (and, for a new model family,
 # one adapter class). No other code changes are needed.
 #
-# evaluation_dir feeds the Dashboard (GET /metrics). It must contain the test
-# split results in Person 3's format (results/nlp/optimized/<model>/):
-#   classification_report.csv  label_id,label,precision,recall,f1,support
-#   confusion_matrix.csv       true_label,<one column per predicted label>
-#   latency.csv                (optional) one latency_ms value per email
-# latency_note says where/how latency.csv was measured.
+# evaluation_dir feeds the Dashboard (GET /metrics). It must contain the
+# model's test split predictions in the team format (same columns as
+# results/nlp/optimized/distilbert/test_predictions.csv):
+#   test_predictions.csv   test_row_index, text_sha256, true_label_id, true_label,
+#                          predicted_label_id, predicted_label, confidence, prob_0..prob_4
+# Optional measured latency: latency.csv (latency_ms) or responses.jsonl (seconds).
+# latency_note says where and how the latency was measured.
 
 models:
   # --- Person 3: Transformer models (docs/nlp/integration.md) ---
@@ -60,6 +61,7 @@ models:
       mode: zero_shot
       model: qwen2.5:3b
     evaluation_dir: results/llm/qwen2.5-3b_zero_shot
+    latency_note: Person 4 measurement on Intel i7-9750H CPU via Ollama (docs/llm/README.md)
 
   - key: llm_few_shot
     display_name: Qwen2.5-3B (few-shot)
@@ -69,3 +71,4 @@ models:
       mode: few_shot
       model: qwen2.5:3b
     evaluation_dir: results/llm/qwen2.5-3b_few_shot
+    latency_note: Person 4 measurement on Intel i7-9750H CPU via Ollama (docs/llm/README.md)

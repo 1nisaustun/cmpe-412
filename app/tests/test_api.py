@@ -135,10 +135,13 @@ def test_compare_runs_every_ready_model(client):
     response = client.post("/compare", json=REFUND_EMAIL)
     assert response.status_code == 200
     body = response.json()
-    assert [r["model_key"] for r in body["results"]] == ["distilbert", "bert"]
+    ready = client.get("/models").json()
+    ready_keys = [m["key"] for m in ready["models"] if m["status"] == "ready"]
+    assert [r["model_key"] for r in body["results"]] == ready_keys   # LLMs too, if Ollama runs
+    assert {"distilbert", "bert"} <= set(ready_keys)
     assert all(r["ok"] for r in body["results"])
-    voted = sorted(name for names in body["votes"].values() for name in names)
-    assert voted == ["BERT", "DistilBERT"]
+    voted = [name for names in body["votes"].values() for name in names]
+    assert len(voted) == len(ready_keys)
     assert body["all_agree"] == (len(body["votes"]) == 1)
 
 
@@ -159,26 +162,82 @@ def test_compare_rejects_empty_email(client):
 
 
 # ------------------------------------------------------- Phase 5a: metrics
-def _person3_comparison():
+def _published(relative_path, key_column):
     import csv
-    path = settings.ROOT / "results" / "nlp" / "optimized" / "comparison.csv"
-    with path.open(newline="", encoding="utf-8") as f:
-        return {row["model"]: row for row in csv.DictReader(f)}
+    with (settings.ROOT / relative_path).open(newline="", encoding="utf-8") as f:
+        return {row[key_column]: row for row in csv.DictReader(f)}
 
 
-def test_metrics_match_person3_published_results(client):
-    """Dashboard values must equal results/nlp/optimized/comparison.csv (Evaluation phase)."""
-    published = _person3_comparison()
-    metrics = {m["model_key"]: m for m in client.get("/metrics").json()["models"]}
-    for key in ("distilbert", "bert"):
-        ours, theirs = metrics[key], published[key]
-        assert ours["available"], ours["error"]
-        for field in ("accuracy", "macro_precision", "macro_recall", "macro_f1"):
-            assert ours[field] == pytest.approx(float(theirs[field]), abs=1e-9), field
-        assert ours["test_rows"] == int(theirs["test_rows"]) == 525
-        assert ours["latency"]["median_ms"] == pytest.approx(float(theirs["latency_median_ms"]), abs=1e-9)
-        assert ours["latency"]["p95_ms"] == pytest.approx(float(theirs["latency_p95_ms"]), abs=1e-9)
-        assert len(ours["confusion_matrix"]) == 5 and sum(map(sum, ours["confusion_matrix"])) == 525
+# model key in models.yaml -> (author's published comparison file, its key column, its row name)
+PUBLISHED = {
+    "distilbert": ("results/nlp/optimized/comparison.csv", "model", "distilbert"),
+    "bert": ("results/nlp/optimized/comparison.csv", "model", "bert"),
+    "llm_zero_shot": ("results/llm/comparison.csv", "method", "qwen2.5-3b_zero_shot"),
+    "llm_few_shot": ("results/llm/comparison.csv", "method", "qwen2.5-3b_few_shot"),
+}
+
+
+@pytest.mark.parametrize("model_key", list(PUBLISHED))
+def test_metrics_match_each_authors_published_results(client, model_key):
+    """Dashboard values must equal the numbers each workstream published (Evaluation phase)."""
+    path, key_column, row_name = PUBLISHED[model_key]
+    theirs = _published(path, key_column)[row_name]
+    ours = {m["model_key"]: m for m in client.get("/metrics").json()["models"]}[model_key]
+    assert ours["available"], ours["error"]
+    for field in ("accuracy", "macro_precision", "macro_recall", "macro_f1"):
+        assert ours[field] == pytest.approx(float(theirs[field]), abs=1e-9), field
+    assert ours["test_rows"] == int(theirs["test_rows"]) == 525
+    assert ours["no_prediction"] == int(theirs.get("parse_errors") or 0)
+    assert len(ours["confusion_matrix"]) == 5 and sum(map(sum, ours["confusion_matrix"])) == 525
+
+
+def test_metrics_latency_matches_person3():
+    published = _published("results/nlp/optimized/comparison.csv", "model")["distilbert"]
+    from app.backend.services.evaluation import load_evaluation
+    latency = load_evaluation(settings.ROOT / "results/nlp/optimized/distilbert").latency
+    assert latency.median_ms == pytest.approx(float(published["latency_median_ms"]), abs=1e-9)
+    assert latency.p95_ms == pytest.approx(float(published["latency_p95_ms"]), abs=1e-9)
+
+
+def test_metrics_llm_latency_from_responses():
+    """Person 4's per-email seconds (responses.jsonl) -> latency; mean matches their comparison.csv."""
+    import json
+    import statistics
+    from app.backend.services.evaluation import load_evaluation
+    folder = settings.ROOT / "results/llm/qwen2.5-3b_zero_shot"
+    latency = load_evaluation(folder).latency
+    assert latency.samples == 525
+    with (folder / "responses.jsonl").open(encoding="utf-8") as f:
+        seconds = [json.loads(line)["seconds"] for line in f if line.strip()]
+    published = _published("results/llm/comparison.csv", "method")["qwen2.5-3b_zero_shot"]
+    assert statistics.fmean(seconds) == pytest.approx(float(published["mean_seconds_per_email"]), abs=1e-9)
+    assert latency.median_ms == pytest.approx(statistics.median(seconds) * 1000)
+
+
+# ---------------------------------------------- Person 4: LLM adapter (no Ollama needed)
+def test_llm_prediction_has_no_confidence_and_goes_to_review(routing, monkeypatch):
+    from app.backend.classifiers.llm import LLMClassifier
+    from src.llm import classifier as llm_module
+
+    adapter = LLMClassifier("llm_zero_shot", "Qwen2.5-3B (zero-shot)", mode="zero_shot")
+    adapter._llm = llm_module  # what load() sets after checking that Ollama is running
+    monkeypatch.setattr(llm_module, "classify", lambda text, mode, examples, model: {"label_id": 1, "raw": []})
+
+    result = adapter.predict("Invoice query\nMy card was charged twice.")
+    assert result.predicted_category == "Billing and Payments"
+    assert result.confidence is None and result.class_probabilities is None
+    assert result.confidence_type == ConfidenceType.NONE
+    decision = routing.route(result)
+    assert decision.needs_human_review and decision.assigned_queue == "review"
+
+
+def test_llm_unavailable_without_ollama_does_not_block_other_models(client):
+    models = {m["key"]: m for m in client.get("/models").json()["models"]}
+    for key in ("llm_zero_shot", "llm_few_shot"):
+        assert models[key]["family"] == "llm"
+        if models[key]["status"] != "ready":
+            assert "Ollama" in models[key]["error"]
+    assert client.get("/health").json()["models_ready"] >= 1
 
 
 # ----------------------------------------------------- Phase 5a: benchmark

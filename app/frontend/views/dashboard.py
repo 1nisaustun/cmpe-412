@@ -6,13 +6,13 @@ import streamlit as st
 
 import api_client
 from api_client import ApiError
-from ui_common import sidebar_backend_status
+from ui_common import model_label, ready_models, sidebar_backend_status
 
-sidebar_backend_status()
+_, models = sidebar_backend_status()
 
 st.title("📊 Model Performance Dashboard")
-st.caption("Results of the CRISP-DM Evaluation phase on the held-out test split. "
-           "Values are read from each model's exported result files, not recomputed by this app.")
+st.caption("Results of the CRISP-DM Evaluation phase on the held-out test split (525 emails). "
+           "The models are not run again here: the values come from each workstream's exported predictions.")
 
 try:
     metrics = api_client.get_metrics()["models"]
@@ -36,13 +36,16 @@ summary = pd.DataFrame([{
     "Macro recall": m["macro_recall"],
     "Macro F1": m["macro_f1"],
     "Test emails": m["test_rows"],
+    "No answer": m["no_prediction"],
 } for m in available]).sort_values("Macro F1", ascending=False)
 
 score_format = st.column_config.NumberColumn(format="%.3f")
 st.dataframe(summary, hide_index=True, width="stretch", column_config={
     c: score_format for c in ("Accuracy", "Macro precision", "Macro recall", "Macro F1")})
-st.caption("Macro scores give each of the five categories equal weight. "
-           "Sources: " + ", ".join(f"`{m['source']}`" for m in available))
+st.caption("Computed from each model's exported test predictions (`test_predictions.csv`); "
+           "the app's tests check they equal the numbers each workstream published. "
+           "Macro scores give each of the five categories equal weight. "
+           "\"No answer\" counts emails the model returned no valid category for (counted as wrong).")
 
 long = summary.melt(id_vars="Model", value_vars=["Accuracy", "Macro precision", "Macro recall", "Macro F1"],
                     var_name="Metric", value_name="Score")
@@ -109,12 +112,17 @@ if not reported.empty:
         "95th percentile (ms)": st.column_config.NumberColumn(format="%.1f")})
 
 st.markdown("**Measured on this machine**")
-st.caption("Same protocol: 8 validation emails as warm-up, then the next 64 classified one at a time. "
-           "Takes a few seconds per model.")
-if st.button("Measure now"):
+st.caption("Person 3's protocol: 8 validation emails as warm-up, then the next N classified one at a time. "
+           "Transformers take a few seconds; LLMs need about 3 s per email, so they are not selected by default.")
+ready = ready_models(models)
+labels = {m["key"]: model_label(m) for m in ready}
+bench_keys = st.multiselect("Models to time", list(labels), format_func=labels.get,
+                            default=[m["key"] for m in ready if m["family"] != "llm"])
+samples = st.number_input("Emails to time (after warm-up)", min_value=8, max_value=200, value=64, step=8)
+if st.button("Measure now", disabled=not bench_keys):
     try:
         with st.spinner("Timing models on validation emails..."):
-            st.session_state.benchmark = api_client.run_benchmark()
+            st.session_state.benchmark = api_client.run_benchmark(bench_keys, int(samples))
     except ApiError as exc:
         st.error(str(exc))
 

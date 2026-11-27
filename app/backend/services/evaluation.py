@@ -1,22 +1,41 @@
 """Read each model's test-set evaluation results for the Dashboard.
 
-CRISP-DM: the Deployment phase shows the results produced in the Evaluation
-phase; it does not re-run the evaluation. The values are read from the files
-the model's author exported (Person 3: results/nlp/optimized/<model>/).
+Source: `test_predictions.csv`, the row-level test predictions every workstream
+exports in the same format (Person 3: results/nlp/optimized/<model>/,
+Person 4: results/llm/<experiment>/):
 
-Only simple, exact derivations are made from those files:
-  accuracy        = correct predictions (confusion-matrix diagonal) / all emails
-  macro P / R / F1 = unweighted mean of the per-class values in the report
+    test_row_index, text_sha256, true_label_id, true_label,
+    predicted_label_id, predicted_label, confidence, prob_0 .. prob_4
+
+The app does not run the models on the test set again. It only counts the
+exported predictions; the tests check that the resulting numbers equal each
+author's published results (results/nlp/optimized/comparison.csv,
+results/llm/comparison.csv).
+
+Definitions (same as scikit-learn with zero_division=0):
+  accuracy   = correct predictions / all test emails
+  precision  = correct predictions of a class / predictions of that class
+  recall     = correct predictions of a class / true emails of that class
+  macro P/R/F1 = unweighted mean over the five classes
+A row without a predicted label (e.g. an LLM answer that could not be parsed)
+counts as wrong.
+
+Latency (optional), measured by the model's author:
+  latency.csv      column latency_ms, one row per timed email (Person 3)
+  responses.jsonl  field "seconds" per email (Person 4's LLM runs)
 """
 
 import csv
+import json
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-REPORT_FILE = "classification_report.csv"
-CONFUSION_FILE = "confusion_matrix.csv"
-LATENCY_FILE = "latency.csv"
+from app.backend import settings
+
+PREDICTIONS_FILE = "test_predictions.csv"
+LATENCY_CSV = "latency.csv"
+LATENCY_JSONL = "responses.jsonl"
 
 
 @dataclass(frozen=True)
@@ -43,6 +62,7 @@ class EvaluationResult:
     macro_recall: float
     macro_f1: float
     test_rows: int
+    no_prediction: int
     per_class: list[ClassMetrics]
     confusion_labels: list[str]
     confusion_matrix: list[list[int]]
@@ -55,49 +75,71 @@ def latency_stats(values_ms: list[float]) -> LatencyStats:
     return LatencyStats(median_ms=statistics.median(values_ms), p95_ms=p95, samples=len(values_ms))
 
 
-def _read_rows(path: Path) -> list[dict]:
-    with path.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+def _labels() -> list[str]:
+    """Category names in label_id order, from Person 1's label mapping."""
+    mapping = json.loads(settings.LABEL_MAPPING.read_text(encoding="utf-8"))
+    return sorted(mapping, key=mapping.get)
+
+
+def _safe_div(a: float, b: float) -> float:
+    return a / b if b else 0.0
+
+
+def _read_latency(directory: Path) -> LatencyStats | None:
+    values: list[float] = []
+    if (directory / LATENCY_CSV).is_file():
+        with (directory / LATENCY_CSV).open(newline="", encoding="utf-8") as f:
+            values = [float(row["latency_ms"]) for row in csv.DictReader(f)]
+    elif (directory / LATENCY_JSONL).is_file():
+        with (directory / LATENCY_JSONL).open(encoding="utf-8") as f:
+            values = [json.loads(line)["seconds"] * 1000 for line in f if line.strip()]
+    return latency_stats(values) if values else None
 
 
 def load_evaluation(directory: Path) -> EvaluationResult:
-    """Load one model's exported evaluation. Raises FileNotFoundError if files are missing."""
-    for name in (REPORT_FILE, CONFUSION_FILE):
-        if not (directory / name).is_file():
-            raise FileNotFoundError(f"{name} not found in {directory}")
+    """Compute one model's test metrics from its exported predictions."""
+    path = directory / PREDICTIONS_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"{PREDICTIONS_FILE} not found in {directory}")
 
-    per_class = sorted(
-        (ClassMetrics(int(r["label_id"]), r["label"], float(r["precision"]), float(r["recall"]),
-                      float(r["f1"]), int(r["support"]))
-         for r in _read_rows(directory / REPORT_FILE)),
-        key=lambda c: c.label_id,
-    )
+    labels = _labels()
+    n = len(labels)
+    matrix = [[0] * n for _ in range(n)]   # rows: true class, columns: predicted class
+    no_prediction = 0
+    support = [0] * n
 
-    with (directory / CONFUSION_FILE).open(newline="", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        labels = next(reader)[1:]                      # header: true_label, <predicted labels...>
-        rows = [(row[0], [int(v) for v in row[1:]]) for row in reader]
-    if [true_label for true_label, _ in rows] != labels:
-        raise ValueError(f"{CONFUSION_FILE}: row and column labels differ in {directory}")
-    matrix = [counts for _, counts in rows]
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            true_id = int(row["true_label_id"])
+            support[true_id] += 1
+            predicted = (row.get("predicted_label_id") or "").strip()
+            if predicted == "":
+                no_prediction += 1      # counted as wrong, not placed in any column
+                continue
+            matrix[true_id][int(predicted)] += 1
 
-    total = sum(map(sum, matrix))
-    correct = sum(matrix[i][i] for i in range(len(matrix)))
+    total = sum(support)
+    if total == 0:
+        raise ValueError(f"{path} contains no predictions.")
 
-    latency = None
-    if (directory / LATENCY_FILE).is_file():
-        values = [float(r["latency_ms"]) for r in _read_rows(directory / LATENCY_FILE)]
-        if values:
-            latency = latency_stats(values)
+    per_class = []
+    for k in range(n):
+        true_positive = matrix[k][k]
+        predicted_k = sum(matrix[i][k] for i in range(n))
+        precision = _safe_div(true_positive, predicted_k)
+        recall = _safe_div(true_positive, support[k])
+        f1 = _safe_div(2 * precision * recall, precision + recall)
+        per_class.append(ClassMetrics(k, labels[k], precision, recall, f1, support[k]))
 
     return EvaluationResult(
-        accuracy=correct / total,
+        accuracy=sum(matrix[k][k] for k in range(n)) / total,
         macro_precision=statistics.fmean(c.precision for c in per_class),
         macro_recall=statistics.fmean(c.recall for c in per_class),
         macro_f1=statistics.fmean(c.f1 for c in per_class),
         test_rows=total,
+        no_prediction=no_prediction,
         per_class=per_class,
         confusion_labels=labels,
         confusion_matrix=matrix,
-        latency=latency,
+        latency=_read_latency(directory),
     )

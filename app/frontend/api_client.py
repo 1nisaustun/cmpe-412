@@ -10,16 +10,21 @@ import requests
 
 # Override with:  $env:BACKEND_URL = "http://127.0.0.1:9000"
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
-TIMEOUT_S = 60
+
+# Seconds to wait for an answer. LLM models need ~3 s per email (the first
+# few-shot request ~20 s), so prediction calls get more time than status calls.
+STATUS_TIMEOUT_S = 15
+PREDICT_TIMEOUT_S = 180
+BENCHMARK_TIMEOUT_S = 1800
 
 
 class ApiError(Exception):
     """A backend problem, with a message that can be shown to the user."""
 
 
-def _request(method: str, path: str, **kwargs) -> dict:
+def _request(method: str, path: str, timeout: float = STATUS_TIMEOUT_S, **kwargs) -> dict:
     try:
-        response = requests.request(method, f"{BACKEND_URL}{path}", timeout=TIMEOUT_S, **kwargs)
+        response = requests.request(method, f"{BACKEND_URL}{path}", timeout=timeout, **kwargs)
     except requests.ConnectionError:
         raise ApiError(f"Cannot reach the backend at {BACKEND_URL}. Is the FastAPI server running?")
     except requests.Timeout:
@@ -51,11 +56,13 @@ def get_models() -> dict:
 
 
 def classify(subject: str, body: str, model_key: str | None) -> dict:
-    return _request("POST", "/classify", json={"subject": subject, "body": body, "model_key": model_key})
+    return _request("POST", "/classify", timeout=PREDICT_TIMEOUT_S,
+                    json={"subject": subject, "body": body, "model_key": model_key})
 
 
 def compare(subject: str, body: str, model_keys: list[str] | None) -> dict:
-    return _request("POST", "/compare", json={"subject": subject, "body": body, "model_keys": model_keys})
+    return _request("POST", "/compare", timeout=PREDICT_TIMEOUT_S,
+                    json={"subject": subject, "body": body, "model_keys": model_keys})
 
 
 def get_metrics() -> dict:
@@ -63,4 +70,5 @@ def get_metrics() -> dict:
 
 
 def run_benchmark(model_keys: list[str] | None = None, samples: int = 64) -> dict:
-    return _request("POST", "/benchmark", json={"model_keys": model_keys, "samples": samples})
+    return _request("POST", "/benchmark", timeout=BENCHMARK_TIMEOUT_S,
+                    json={"model_keys": model_keys, "samples": samples})
