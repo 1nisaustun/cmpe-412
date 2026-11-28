@@ -348,3 +348,74 @@ def test_unknown_review_returns_404(client):
 
 def test_review_list_rejects_unknown_status(client):
     assert client.get("/reviews", params={"status": "deleted"}).status_code == 422
+
+
+# ------------------------------------------- Person 2: classical ML models
+ML_MODELS = {  # model key -> (folder in results/ml, row name in ml_results.csv)
+    "svm_linear": ("svm_linear", "SVM (Linear)"),
+    "logistic_regression": ("logistic_regression", "Logistic Regression"),
+    "random_forest": ("random_forest", "Random Forest"),
+    "naive_bayes": ("naive_bayes", "Naive Bayes"),
+}
+
+
+@pytest.mark.parametrize("model_key", list(ML_MODELS))
+def test_ml_metrics_match_person2_published_results(client, model_key):
+    theirs = _published("results/ml/ml_results.csv", "Model")[ML_MODELS[model_key][1]]
+    ours = {m["model_key"]: m for m in client.get("/metrics").json()["models"]}[model_key]
+    assert ours["available"], ours["error"]
+    pairs = {"accuracy": "Accuracy", "macro_precision": "Precision (macro)",
+             "macro_recall": "Recall (macro)", "macro_f1": "F1 (macro)"}
+    for field, column in pairs.items():
+        assert ours[field] == pytest.approx(float(theirs[column]), abs=1e-9), field
+    assert ours["test_rows"] == 525 and ours["no_prediction"] == 0
+
+
+def test_ml_models_are_ready(client):
+    models = {m["key"]: m for m in client.get("/models").json()["models"]}
+    for key in ML_MODELS:
+        assert models[key]["status"] == "ready", models[key]["error"]
+        assert models[key]["family"] == "classical_ml"
+
+
+def _test_texts():
+    """Test emails as stored in git (LF line endings; a Windows checkout may add CR)."""
+    import csv
+    with (settings.ROOT / "data/processed/test.csv").open(newline="", encoding="utf-8") as f:
+        return [row["text"].replace("\r\n", "\n") for row in csv.DictReader(f)]
+
+
+@pytest.mark.parametrize("model_key", list(ML_MODELS))
+def test_ml_adapter_reproduces_person2_test_predictions(model_key):
+    """The app's own prediction path gives Person 2's exported label (and probability) for all 525 test emails."""
+    import csv
+    from app.backend.classifiers.sklearn_model import SklearnClassifier
+    folder = ML_MODELS[model_key][0]
+    adapter = SklearnClassifier(model_key, model_key, f"models/ml/{folder}.joblib")
+    adapter.load()
+    with (settings.ROOT / f"results/ml/{folder}/test_predictions.csv").open(newline="", encoding="utf-8") as f:
+        exported = list(csv.DictReader(f))
+    for text, row in zip(_test_texts(), exported, strict=True):
+        result = adapter.predict(text)
+        assert result.label_id == int(row["predicted_label_id"])
+        if row["confidence"]:
+            assert result.confidence == pytest.approx(float(row["confidence"]), abs=1e-9)
+            assert result.confidence_type == ConfidenceType.PREDICT_PROBA
+        else:
+            assert result.confidence is None and result.class_probabilities is None
+            assert result.confidence_type == ConfidenceType.NONE
+
+
+def test_svm_prediction_goes_to_human_review(client):
+    body = client.post("/classify", json={**REFUND_EMAIL, "model_key": "svm_linear"}).json()
+    assert body["prediction"]["confidence"] is None
+    assert body["prediction"]["confidence_type"] == "none"
+    assert body["routing"]["needs_human_review"] is True
+    assert body["review_id"] is not None
+
+
+def test_logistic_regression_returns_probabilities(client):
+    prediction = client.post("/classify", json={**REFUND_EMAIL, "model_key": "logistic_regression"}).json()["prediction"]
+    assert prediction["confidence_type"] == "predict_proba"
+    assert abs(sum(prediction["class_probabilities"].values()) - 1.0) < 1e-9
+    assert prediction["confidence"] == pytest.approx(max(prediction["class_probabilities"].values()))

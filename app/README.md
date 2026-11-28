@@ -13,9 +13,10 @@ Email (subject + body)
 FastAPI backend ── preprocessing (Person 1's rule: subject + "\n" + body)
    │
    ├─ Model registry (app/config/models.yaml)
+   │     ├─ Linear SVM, Logistic Regression,
+   │     │  Random Forest, Naive Bayes  Person 2 (models/ml/*.joblib)
    │     ├─ DistilBERT, BERT ........ Person 3 (src/nlp/inference.py)
-   │     ├─ Qwen2.5-3B zero/few-shot  Person 4 (src/llm/classifier.py, needs Ollama)
-   │     └─ classical ML ............ Person 2 (to be added)
+   │     └─ Qwen2.5-3B zero/few-shot  Person 4 (src/llm/classifier.py, needs Ollama)
    │
    ├─ Routing (app/config/routing.yaml): category → department, queue, SLA
    └─ Human-in-the-Loop: confidence < 0.70 or no confidence → review queue (SQLite)
@@ -77,8 +78,10 @@ Interactive API documentation: http://127.0.0.1:8000/docs
 ```
 
 The tests check, among other things, that the Dashboard's numbers equal each
-workstream's published results, that both Transformers reproduce Person 3's
-reference confidences, and the full review workflow. Tests that need the
+workstream's published results (Persons 2, 3 and 4), that both Transformers
+reproduce Person 3's reference confidences, that the four classical models
+reproduce Person 2's 525 exported test predictions through the app's own
+prediction path, and the full review workflow. Tests that need the
 Transformer weights are skipped when they are missing. Tests use a temporary
 review database.
 
@@ -113,9 +116,17 @@ Prediction format shared by all models:
  "class_probabilities": {"Technical Support": 0.02, "...": "..."}, "inference_time_ms": 21.4}
 ```
 
-`confidence` is `null` when a model gives no score (the LLMs); the app never
-invents one. Transformer confidence is the raw softmax maximum and is not
-calibrated.
+`confidence` is `null` when a model gives no score (Linear SVM, the LLMs); the
+app never invents one, so those predictions always go to human review.
+Transformer confidence is the raw softmax maximum and is not calibrated;
+Random Forest's is the share of trees voting for the class.
+
+| Family | Models | Confidence |
+|---|---|---|
+| classical_ml | Linear SVM | none |
+| classical_ml | Logistic Regression, Naive Bayes, Random Forest | `predict_proba` |
+| transformer | DistilBERT, BERT | softmax |
+| llm | Qwen2.5-3B zero-shot, few-shot | none |
 
 ## Human-in-the-Loop threshold
 
@@ -131,19 +142,34 @@ split, from the deployed DistilBERT's 525 validation predictions
 
 Change it without editing code: `$env:HITL_CONFIDENCE_THRESHOLD = "0.8"` before starting the API.
 
-## Adding a model (e.g. Person 2's classical models)
+The same threshold behaves differently per model (validation split, threshold 0.70):
 
-1. Save the model as one scikit-learn `Pipeline` (vectorizer + classifier) with
-   `joblib`, e.g. `artifacts/classical/logreg.joblib`, trained on `data/processed/train.csv`
-   (`text` → `label_id`).
-2. Export the test results to `results/classical/<model>/test_predictions.csv`
+| Model | Validation macro F1 | Sent to review | Auto-routed correct |
+|---|---:|---:|---:|
+| DistilBERT (default) | 0.639 | 42% | 82.0% |
+| Logistic Regression | 0.685 | 37% | 82.3% |
+| Naive Bayes | 0.653 | 27% | 75.3% |
+| Random Forest | 0.693 | 86% | 98.6% |
+| Linear SVM | 0.682 | 100% (no confidence) | – |
+
+## Adding a model
+
+1. Save the model so it predicts from the `text` column, e.g. a scikit-learn
+   `Pipeline` with `joblib` (as Person 2 did in `models/ml/`).
+2. Export the test results to `results/<workstream>/<model>/test_predictions.csv`
    with the same columns as `results/nlp/optimized/distilbert/test_predictions.csv`.
-   Leave `confidence` and `prob_0..prob_4` empty if the model has no `predict_proba`.
-3. Add an adapter class (see `app/backend/classifiers/llm.py` for a short example),
-   register it in `ADAPTERS` in `app/backend/classifiers/registry.py`, and add an
-   entry to `app/config/models.yaml`.
+   Leave `confidence` and `prob_0..prob_4` empty if the model has no probabilities.
+3. For a new model family, add an adapter class (short examples:
+   `app/backend/classifiers/sklearn_model.py`, `llm.py`) and register it in `ADAPTERS`
+   in `app/backend/classifiers/registry.py`. For an existing family only step 4 is needed.
+4. Add an entry to `app/config/models.yaml`.
 
 The Classify, Comparison, Dashboard and Review pages pick the new model up automatically.
+
+Note for joining results across workstreams: on Windows, git checks the CSV
+files out with CRLF line endings, so multi-line `text` values contain `\r\n`
+there and `\n` on macOS. `text_sha256` therefore differs between Person 2
+(Windows) and Person 3 (macOS) for the same email; join on `test_row_index`.
 
 ## CRISP-DM
 
@@ -153,7 +179,7 @@ The Classify, Comparison, Dashboard and Review pages pick the new model up autom
 | Data Understanding | `notebooks/data_preparation.ipynb`, `results/eda/` (Person 1) | Category names from `data/processed/label_mapping.json` |
 | Data Preparation | `data/processed/` splits (Person 1) | Same text rule at inference time (`services/preprocessing.py`) |
 | Modeling | Persons 2, 3, 4 | Models loaded unchanged through adapters |
-| Evaluation | `results/nlp/`, `results/llm/` | Dashboard shows the exported test results; threshold chosen on validation data |
+| Evaluation | `results/ml/`, `results/nlp/`, `results/llm/` | Dashboard shows the exported test results; threshold chosen on validation data |
 | **Deployment** | **This app** | API + UI, routing, human review, comparison, monitoring of latency |
 
 ## Demo scenario (about 5 minutes)
@@ -167,10 +193,11 @@ The Classify, Comparison, Dashboard and Review pages pick the new model up autom
    This is the Sales ↔ Returns confusion found in Person 3's error analysis.
 5. **Human in the loop**: open the Review Queue → correct the category to Sales and Pre-Sales
    → the email goes to the Sales Team.
-6. **Comparison**: same email on Model Comparison → models agree but with low confidence,
-   so the page still asks for a human.
-7. **Dashboard**: all models on the same 525 test emails; confusion matrices; LLM vs
-   fine-tuned Transformers; *Measure now* for latency on this laptop.
+6. **Comparison**: same email on Model Comparison → classical ML, Transformers (and LLMs
+   if Ollama runs) side by side; disagreement or low confidence still asks for a human.
+7. **Dashboard**: all models on the same 525 test emails. Key finding: the classical
+   TF-IDF + Linear SVM (macro F1 0.691) beats fine-tuned DistilBERT (0.651) on this
+   dataset, and the LLMs (0.46 / 0.38) trail; *Measure now* for latency on this laptop.
 8. **API**: http://127.0.0.1:8000/docs, the same functions for other systems (e.g. a mail server).
 
 ## Folder structure
@@ -182,7 +209,7 @@ app/
 │   ├── settings.py          paths, threshold, limits
 │   ├── schemas.py           request/response formats (Pydantic)
 │   ├── api/routes.py        endpoints
-│   ├── classifiers/         base.py (shared interface), registry.py, transformer.py, llm.py
+│   ├── classifiers/         base.py (shared interface), registry.py, sklearn_model.py, transformer.py, llm.py
 │   └── services/            preprocessing, routing, review (SQLite), evaluation, benchmark
 ├── frontend/
 │   ├── streamlit_app.py     page menu

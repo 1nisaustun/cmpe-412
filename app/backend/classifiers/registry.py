@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 # (e.g. scikit-learn) only affects the models that need it.
 ADAPTERS: dict[str, str] = {
     "transformer": "app.backend.classifiers.transformer.TransformerClassifier",
-    # "sklearn": "app.backend.classifiers.sklearn_model.SklearnClassifier",   # Person 2
+    "sklearn": "app.backend.classifiers.sklearn_model.SklearnClassifier",     # Person 2
     "llm": "app.backend.classifiers.llm.LLMClassifier",                       # Person 4
 }
 

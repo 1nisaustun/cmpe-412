@@ -23,4 +23,6 @@ requests==2.34.2
 pandas==3.1.1
 altair==6.3.0
 
-# scikit-learn / joblib are added when Person 2's models are integrated.
+# --- Classical ML (Person 2's models were saved with scikit-learn 1.9.1) ---
+scikit-learn==1.9.1
+joblib==1.6.0
