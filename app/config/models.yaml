@@ -41,14 +41,40 @@ models:
     evaluation_dir: results/nlp/optimized/bert
     latency_note: Person 3 measurement on Apple M4 Pro GPU (MPS), batch size 1
 
-  # --- Person 2: Classical ML models (enable when delivered) ---
-  # - key: logreg
-  #   display_name: Logistic Regression
-  #   adapter: sklearn
-  #   enabled: true
-  #   params:
-  #     model_path: artifacts/classical/logreg.joblib
-  #   evaluation_dir: results/classical/logreg
+  # --- Person 2: Classical ML models (notebooks/klasik_ml_modelleri.ipynb) ---
+  # TF-IDF + classifier pipelines saved with scikit-learn 1.9.1, chosen on validation macro F1.
+  # Linear SVM gives no probabilities, so its predictions always go to human review.
+  - key: svm_linear
+    display_name: Linear SVM
+    adapter: sklearn
+    enabled: true
+    params:
+      model_path: models/ml/svm_linear.joblib
+    evaluation_dir: results/ml/svm_linear
+
+  - key: logistic_regression
+    display_name: Logistic Regression
+    adapter: sklearn
+    enabled: true
+    params:
+      model_path: models/ml/logistic_regression.joblib
+    evaluation_dir: results/ml/logistic_regression
+
+  - key: random_forest
+    display_name: Random Forest
+    adapter: sklearn
+    enabled: true
+    params:
+      model_path: models/ml/random_forest.joblib
+    evaluation_dir: results/ml/random_forest
+
+  - key: naive_bayes
+    display_name: Naive Bayes
+    adapter: sklearn
+    enabled: true
+    params:
+      model_path: models/ml/naive_bayes.joblib
+    evaluation_dir: results/ml/naive_bayes
 
   # --- Person 4: LLM models (docs/llm/README.md) ---
   # Needs a running Ollama server with the model pulled: ollama pull qwen2.5:3b
